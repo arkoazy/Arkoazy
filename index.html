@@ -2531,6 +2531,30 @@ body:not(.dark-mode) .home-cta { background:linear-gradient(100deg,#cfe9ff,#d7e0
 body:not(.dark-mode) .p-card.soon .p-tile { background:rgba(255,255,255,.55) !important; border-color:#9fbdee !important; color:#34507f; }
 body:not(.dark-mode) .p-card.soon .p-name, body:not(.dark-mode) .p-card.soon .p-sub { color:#34507f; }
 .item-old { opacity:.6; margin-inline-end:6px; font-weight:600; }
+
+/* ===== شاشة نجاح الطلب ===== */
+.success-overlay { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(15,23,42,.62); backdrop-filter: blur(6px); }
+.success-overlay.show { display:flex; animation: catsIn .3s ease both; }
+.success-box { width:100%; max-width:400px; text-align:center; background:#fff; border-radius:26px; padding:30px 24px 24px; box-shadow:0 30px 70px rgba(0,0,0,.35); animation: popIn .5s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes popIn { from { opacity:0; transform: scale(.8) translateY(20px);} to { opacity:1; transform:none; } }
+.success-check { width:104px; height:104px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 12px 30px rgba(34,197,94,.45); animation: okPulse 1.8s ease-in-out .6s infinite; }
+.sc-circle { stroke:rgba(255,255,255,.35); stroke-width:2; stroke-dasharray:151; stroke-dashoffset:151; animation: dash .6s ease .15s forwards; }
+.sc-tick { stroke:#fff; stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; animation: dash .45s ease .6s forwards; }
+@keyframes dash { to { stroke-dashoffset:0; } }
+@keyframes okPulse { 0%,100% { box-shadow:0 12px 30px rgba(34,197,94,.45), 0 0 0 0 rgba(34,197,94,.35);} 50% { box-shadow:0 12px 30px rgba(34,197,94,.45), 0 0 0 14px rgba(34,197,94,0);} }
+.success-box h3 { font-size:22px; font-weight:800; color:#0f172a; margin-bottom:8px; }
+.success-text { font-size:16px; font-weight:700; color:#334155; line-height:1.7; }
+.success-text strong { color:#16a34a; }
+.success-no { display:inline-block; margin:14px 0 6px; background:#f0fdf4; border:1.5px dashed #86efac; color:#166534; border-radius:12px; padding:8px 16px; font-size:14px; font-weight:700; }
+.success-no strong { letter-spacing:1px; direction:ltr; display:inline-block; }
+.success-note { font-size:13px; font-weight:600; color:#64748b; margin-bottom:18px; }
+.success-btn { width:100%; border:none; cursor:pointer; font-family:inherit; font-size:16px; font-weight:800; color:#fff; padding:13px; border-radius:14px; background:linear-gradient(135deg,#2f70e4,#4f46e5); box-shadow:0 8px 20px rgba(47,112,228,.35); }
+.success-btn:active { transform:scale(.98); }
+body.dark-mode .success-box { background:#111827; border:1px solid #334155; }
+body.dark-mode .success-box h3 { color:#ffffff; }
+body.dark-mode .success-text { color:#e5e7eb; }
+body.dark-mode .success-note { color:#cbd5e1; }
+body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bbf7d0; }
 </style>
     <script src="config.js"></script>
 </head>
@@ -3033,6 +3057,19 @@ body:not(.dark-mode) .p-card.soon .p-name, body:not(.dark-mode) .p-card.soon .p-
 
             <p class="settings-note">تُحفظ اختياراتك تلقائياً على هذا الجهاز.</p>
             <button type="button" class="btn btn-primary settings-done" id="settingsDoneBtn">تم</button>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="successOverlay" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+        <div class="success-box">
+            <div class="success-check">
+                <svg viewBox="0 0 52 52" width="84" height="84"><circle class="sc-circle" cx="26" cy="26" r="24" fill="none"/><path class="sc-tick" fill="none" d="M14 27l8 8 16-17"/></svg>
+            </div>
+            <h3 id="successTitle">تم إرسال طلبك بنجاح 🎉</h3>
+            <p class="success-text">شكراً لثقتك بنا! سيصلك طلبك في أقل من <strong>24 ساعة</strong>.</p>
+            <div class="success-no">رقم الطلب: <strong id="successOrderNo"></strong></div>
+            <p class="success-note">سنتواصل معك على رقم هاتفك عند الحاجة.</p>
+            <button type="button" class="success-btn" id="successHomeBtn">العودة للرئيسية</button>
         </div>
     </div>
 
@@ -3554,7 +3591,7 @@ body:not(.dark-mode) .p-card.soon .p-name, body:not(.dark-mode) .p-card.soon .p-
         const confirmOverlay = document.getElementById('confirmOverlay');
         const closeConfirm = () => confirmOverlay.classList.remove('show');
 
-        function buildOrderMessage() {
+        function buildOrderMessage(orderNo) {
             const subtotalIqd = cartItems.reduce((sum, item) => sum + lineTotal(item), 0);
             const totalIqd = subtotalIqd + SHIPPING_COST_IQD;
             const currencyLabel = currentCurrency === 'USD' ? 'USD' : 'د.ع';
@@ -3566,6 +3603,7 @@ body:not(.dark-mode) .p-card.soon .p-name, body:not(.dark-mode) .p-card.soon .p-
             )).join('\n\n');
 
             const message =
+                (orderNo ? `رقم الطلب: ${orderNo}\n\n` : '') +
                 `${itemsText}\n\n` +
                 (cartDiscountIqd() > 0 ? `الخصم التراكمي: ${convertPrice(cartDiscountIqd())} ${currencyLabel}\n` : '') +
                 `التوصيل: ${convertPrice(SHIPPING_COST_IQD)} ${currencyLabel}\n` +
@@ -3583,8 +3621,19 @@ body:not(.dark-mode) .p-card.soon .p-name, body:not(.dark-mode) .p-card.soon .p-
         function openWhatsAppOrder(message) {
             window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
         }
+        document.getElementById('successHomeBtn').addEventListener('click', () => closeOrderSuccess(true));
+        document.getElementById('successOverlay').addEventListener('click', (e) => { if (e.target.id === 'successOverlay') closeOrderSuccess(false); });
+        function showOrderSuccess(orderNo) {
+            document.getElementById('successOrderNo').textContent = orderNo;
+            document.getElementById('successOverlay').classList.add('show');
+        }
+        function closeOrderSuccess(goHome) {
+            document.getElementById('successOverlay').classList.remove('show');
+            if (goHome) showHomePage();
+        }
         async function submitOrder() {
-            const message = buildOrderMessage();
+            const orderNo = 'AR-' + String(Date.now()).slice(-6);
+            const message = buildOrderMessage(orderNo);
             if (!ORDER_ENDPOINT) { openWhatsAppOrder(message); return; }
             const btn = document.getElementById('checkoutBtn') || checkoutBtn;
             const oldText = btn.textContent;
@@ -3596,7 +3645,7 @@ body:not(.dark-mode) .p-card.soon .p-name, body:not(.dark-mode) .p-card.soon .p-
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 cartItems.length = 0; saveData(STORAGE_KEYS.cart, cartItems); renderCart();
                 custPhone.value = ''; custGov.value = ''; custArea.value = '';
-                showToast('✅ تم إرسال طلبك بنجاح، سنتواصل معك قريباً');
+                showOrderSuccess(orderNo);
             } catch (err) {
                 showToast('تعذّر الإرسال المباشر، سيُفتح واتساب لإتمام الطلب');
                 openWhatsAppOrder(message);
