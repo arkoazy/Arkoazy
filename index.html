@@ -3490,7 +3490,17 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             renderCart();
         }
 
-        function showCartPage(scroll = true) {
+        /* ===== سجل التنقل: كل صفحة تُضاف لسجل المتصفح ليعمل زر الرجوع خطوة بخطوة ===== */
+        function navHash(h) {
+            if (window.location.hash === h) return;
+            if (!window.location.hash) { history.replaceState(null, '', h); return; }
+            history.pushState({ app: 1 }, '', h);
+        }
+        function navBack(fallback) {
+            if (history.state && history.state.app) history.back(); else fallback();
+        }
+
+                function showCartPage(scroll = true) {
             hideContactPage();
             hideSize40x50Page();
             hideProductDetailPage();
@@ -3502,9 +3512,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             cartTrigger.classList.add('active');
             navHomeLink.classList.remove('active');
             savePage('cart');
-            if (window.location.hash !== '#cart') {
-                history.replaceState(null, '', '#cart');
-            }
+            navHash('#cart');
             renderCart();
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -3518,15 +3526,13 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             cartTrigger.classList.remove('active');
             navHomeLink.classList.add('active');
             savePage('home');
-            if (window.location.hash !== '#home') {
-                history.replaceState(null, '', '#home');
-            }
+            navHash('#home');
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         cartTrigger.addEventListener('click', showCartPage);
         dropdownCartBtn.addEventListener('click', showCartPage);
-        backToShopBtn.addEventListener('click', showHomePage);
+        backToShopBtn.addEventListener('click', () => navBack(showHomePage));
         emptyBackBtn.addEventListener('click', showHomePage);
         navHomeLink.addEventListener('click', (e) => {
             e.preventDefault();
@@ -3715,9 +3721,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             phoneTrigger.classList.add('active');
             navHomeLink.classList.remove('active');
             savePage('contact');
-            if (window.location.hash !== '#contact') {
-                history.replaceState(null, '', '#contact');
-            }
+            navHash('#contact');
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -3840,9 +3844,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             }
             navHomeLink.classList.remove('active');
             savePage(hashN.slice(1));
-            if (window.location.hash !== hashN) {
-                history.replaceState(null, '', hashN);
-            }
+            navHash(hashN);
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -3856,8 +3858,10 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
         if (productDetailBackBtn) {
             productDetailBackBtn.addEventListener('click', () => {
                 const was20 = currentDesign && currentDesign.size === '20x30';
-                hideProductDetailPage();
-                if (was20) showSizeGenericPage('20x30'); else showSize40x50Page();
+                navBack(() => {
+                    hideProductDetailPage();
+                    if (was20) showSizeGenericPage('20x30'); else showSize40x50Page();
+                });
             });
         }
 
@@ -3873,9 +3877,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             size40x50PageView.classList.add('active');
             navHomeLink.classList.remove('active');
             savePage('size-40x50');
-            if (window.location.hash !== '#size-40x50') {
-                history.replaceState(null, '', '#size-40x50');
-            }
+            navHash('#size-40x50');
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -4165,7 +4167,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             renderSizeGenericGrid(key);
             sizeGenericPageView.classList.add('active');
             savePage('size-' + key);
-            if (window.location.hash !== '#size-' + key) history.replaceState(null, '', '#size-' + key);
+            navHash('#size-' + key);
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -4283,7 +4285,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
             renderCircles(); renderSizes();
             catsPageView.classList.add('active');
             savePage('cats');
-            if (window.location.hash !== '#cats') history.replaceState(null, '', '#cats');
+            navHash('#cats');
             if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         /* إخفاء صفحة القياسات تلقائياً عند الانتقال لأي صفحة أخرى */
@@ -4303,7 +4305,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
                 const b = e.target.closest('.size-row'); if (!b) return;
                 if (b.dataset.size === '40x50') showSize40x50Page(); else showSizeGenericPage(b.dataset.size);
             });
-            document.getElementById('catsBackBtn').addEventListener('click', () => showHomePage());
+            document.getElementById('catsBackBtn').addEventListener('click', () => navBack(showHomePage));
             renderCircles(); renderSizes(); startAssistTyping();
         })();
 
@@ -4469,7 +4471,7 @@ body.dark-mode .success-no { background:#052e16; border-color:#15803d; color:#bb
         (function initialPage() {
             const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
             if (nav.type === 'reload' || nav.type === 'back_forward') { restoreActivePage(); return; }
-            if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+            history.replaceState(null, '', window.location.pathname + window.location.search + '#home');
             savePage('home');
             showHomePage(false);
         })();
